@@ -1,2 +1,48 @@
 # workflows
-複数のリポジトリから呼ぶ、共通の GitHub Actions workflow
+
+複数のリポジトリから呼ぶ、共通の GitHub Actions workflow を置く。
+
+| workflow | すること |
+|---|---|
+| [`attach-screenshots.yml`](.github/workflows/attach-screenshots.yml) | CI で撮った写真を、PR の説明に貼る |
+
+## 使う版
+
+呼ぶ側は `@v1` のようにタグで版を決める。一度付けたタグは動かさず、直したら `v2`、`v3` と新しく付ける。ここを直しても、呼ぶ側の動きは変わらない。
+
+## 写真を PR の説明に貼る
+
+写真を撮る job のあとに、`attach` の job を足す。鍵(シークレット)は要らない。
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      # ここで画面を撮り、shots/ に PNG を置く
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots/
+          retention-days: 1
+
+  attach:
+    needs: shoot
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: y-oga-819/workflows/.github/workflows/attach-screenshots.yml@v1
+    with:
+      pr: 123 # 貼る先の PR。省くと、動かした PR に貼る
+```
+
+- 写真は「スクリーンショット」の見出しの下に入る。もう一度動かすと写真だけが入れ替わり、ほかの文は変わらない。
+- ファイル名が写真の説明になり、名前の順に並ぶ。頭の番号は説明に出ない(例: `1_直す前.png`、`2_直したあと.png`)。
+- 名前に使えるのは、文字、数字、`_`、`-` だけ。`_` は、説明では空白になる。
+- 10枚、1枚10MBまで。10枚のときは `01_` のように桁をそろえる。
+- `shoot` は PR のコードを動かすので、書き込む権限を渡さない。`attach` は、フォークの PR では動かない。
+
+GitHub が2026年12月15日に始めたプレビュー機能を使っている。GitHub が変えると貼れなくなり、そのときは `attach` が失敗する。
