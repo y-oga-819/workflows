@@ -1,0 +1,29 @@
+name: Shot
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir shots
+          echo '<h1>Attach screenshots</h1><p>This page is only for a test.</p>' > page.html
+          google-chrome --headless --no-sandbox --window-size=390,300 --screenshot="shots/1_確認用の画面.png" "file://$PWD/page.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots/
+          retention-days: 1
+
+  attach:
+    needs: shoot
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/attach-screenshots.yml
