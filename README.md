@@ -8,7 +8,7 @@
 
 ## 使う版
 
-呼ぶ側は `@v1` のようにタグで版を決める。一度付けたタグは動かさず、直したら `v2`、`v3` と新しく付ける。ここを直しても、呼ぶ側の動きは変わらない。
+呼ぶ側は、コミットのハッシュで版を決める。ハッシュの中身はあとから変わらないので、ここを直しても、呼ぶ側の動きは変わらない。新しい版を使うときは、呼ぶ側のハッシュを書き換える。
 
 ## 写真を PR の説明に貼る
 
@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: y-oga-819/workflows/.github/workflows/attach-screenshots.yml@v1
+    uses: y-oga-819/workflows/.github/workflows/attach-screenshots.yml@64cfc4ff5fab91aca5d8c0dc9f53989600591d01 # 2026-12-30
     with:
       pr: 123 # 貼る先の PR。省くと、動かした PR に貼る
 ```

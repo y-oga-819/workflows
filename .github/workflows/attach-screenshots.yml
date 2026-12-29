@@ -7,7 +7,7 @@ name: Attach screenshots
 #     permissions:
 #       contents: write            # 写真を上げるのに要る
 #       pull-requests: write       # 説明を書き換えるのに要る
-#     uses: y-oga-819/workflows/.github/workflows/attach-screenshots.yml@v1
+#     uses: y-oga-819/workflows/.github/workflows/attach-screenshots.yml@<コミットのハッシュ>
 #     with:
 #       pr: 123                    # 省くと、動かした PR に貼る
 on:
