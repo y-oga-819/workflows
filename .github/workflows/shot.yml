@@ -32,4 +32,4 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/attach-screenshots.yml
     with:
-      pr: ${{ inputs.pr || 0 }}
+      pr: ${{ inputs.pr || 5 }}
