@@ -1,0 +1,35 @@
+name: Shot
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pr:
+        type: number
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: sample/
+          retention-days: 1
+
+  attach:
+    needs: shoot
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/attach-screenshots.yml
+    with:
+      pr: ${{ inputs.pr || 0 }}
