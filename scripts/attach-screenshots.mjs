@@ -10,6 +10,10 @@ import { pathToFileURL } from "node:url";
 const HEADING = "## スクリーンショット";
 const START = "<!-- screenshots:start -->";
 const END = "<!-- screenshots:end -->";
+// 写真の名前の頭に付ける言葉。同じ画面のこの2枚を、左右に並べる
+const BEFORE = "直す前";
+const AFTER = "直したあと";
+const ALONE = "1枚だけ";
 const MAX_COUNT = 10;
 const MAX_BYTES = 10 * 1024 * 1024; // GitHub の画像の上限
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -35,13 +39,40 @@ export function readImages(dir) {
   });
 }
 
-/** 説明に入れる、写真の並び。並べるための番号「1_」は、説明には出さない。 */
+/** ファイル名を、直す前か直したあとか(side)と、画面の名前(title)に分ける。並べるための番号「1_」は捨てる。 */
+function readName({ name, url }) {
+  const label = name.replace(/^\d+_(?=.+\.png$)|\.png$/g, "");
+  const side = [BEFORE, AFTER].find((each) => label === each || label.startsWith(`${each}_`));
+  return { side, title: label.slice(side ? side.length + 1 : 0).replaceAll("_", " "), url };
+}
+
+/** 同じ画面の「直す前」と、そのすぐあとに並ぶ「直したあと」を、1つの画面にまとめる。 */
+function toScreens(shots) {
+  return shots.map(readName).reduce((screens, { side, title, url }) => {
+    const last = screens.at(-1);
+    const isPair = side === AFTER && last?.title === title && last[BEFORE] && !last[AFTER];
+    return isPair ? [...screens.slice(0, -1), { ...last, [AFTER]: url }] : [...screens, { title, [side ?? ALONE]: url }];
+  }, []);
+}
+
+/** 1つの画面。Markdown の表は列の幅を決められず、片方の写真がないと残りが大きく広がるので、HTML の表で半分ずつにする。 */
+function renderScreen(screen) {
+  const heading = screen.title && `**${screen.title}**\n\n`;
+  if (screen[ALONE]) return `${heading}![${screen.title}](${screen[ALONE]})`;
+
+  const cell = (side) => {
+    const alt = `${side} ${screen.title}`.trim();
+    return `<td valign="top">${screen[side] ? `<img alt="${alt}" src="${screen[side]}">` : "写真なし"}</td>`;
+  };
+  return `${heading}<table>
+<tr><th width="50%">${BEFORE}</th><th width="50%">${AFTER}</th></tr>
+<tr>${cell(BEFORE)}${cell(AFTER)}</tr>
+</table>`;
+}
+
+/** 説明に入れる、写真の並び。直す前と直したあとは左右に並べ、どちらでもない写真は1枚で出す。 */
 export function renderSection(shots) {
-  const images = shots.map(({ name, url }) => {
-    const title = name.replace(/^\d+_(?=.+\.png$)|\.png$/g, "").replaceAll("_", " ");
-    return `**${title}**\n\n![${title}](${url})`;
-  });
-  return [START, ...images, END].join("\n\n");
+  return [START, ...toScreens(shots).map(renderScreen), END].join("\n\n");
 }
 
 /** 目印の間だけを入れ替える。目印がなければ見出しの下に、見出しもなければ終わりに足す。 */

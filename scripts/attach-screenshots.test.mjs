@@ -45,6 +45,49 @@ describe("写真を読む", () => {
   });
 });
 
+describe("写真を並べる", () => {
+  const shot = (name, url = URL_A) => ({ name, url });
+  const img = (alt, url) => `<td valign="top"><img alt="${alt}" src="${url}"></td>`;
+  const NONE = '<td valign="top">写真なし</td>';
+  /** 印と、印の前後の空行を除いた中身 */
+  const render = (...shots) => renderSection(shots).split("\n\n").slice(1, -1).join("\n\n");
+  const table = (before, after) =>
+    `<table>\n<tr><th width="50%">直す前</th><th width="50%">直したあと</th></tr>\n<tr>${before}${after}</tr>\n</table>`;
+
+  it("同じ画面の直す前と直したあとを、左右に並べる", () => {
+    assert.equal(
+      render(shot("11_直す前_暗い_一覧.png"), shot("12_直したあと_暗い_一覧.png", URL_B)),
+      `**暗い 一覧**\n\n${table(img("直す前 暗い 一覧", URL_A), img("直したあと 暗い 一覧", URL_B))}`,
+    );
+  });
+
+  it("画面の名前がなくても、左右に並べる", () => {
+    assert.equal(
+      render(shot("1_直す前.png"), shot("2_直したあと.png", URL_B)),
+      table(img("直す前", URL_A), img("直したあと", URL_B)),
+    );
+  });
+
+  it("片方しかない画面は、もう片方に「写真なし」と出す", () => {
+    assert.equal(
+      render(shot("12_直したあと_新しい画面.png"), shot("21_直す前_消した画面.png", URL_B)),
+      `**新しい画面**\n\n${table(NONE, img("直したあと 新しい画面", URL_A))}\n\n**消した画面**\n\n${table(img("直す前 消した画面", URL_B), NONE)}`,
+    );
+  });
+
+  it("違う画面の写真を、組にしない", () => {
+    const text = render(shot("11_直す前_一覧.png"), shot("22_直したあと_詳細.png"), shot("31_直す前_一覧.png"), shot("32_直したあと_一覧.png"));
+    assert.equal(text.match(/<table>/g).length, 3);
+    assert.equal(text.match(/写真なし/g).length, 2);
+  });
+
+  it("直す前でも直したあとでもない写真は、1枚で出す", () => {
+    assert.equal(render(shot("1_暗い_画面.png")), `**暗い 画面**\n\n![暗い 画面](${URL_A})`);
+    assert.equal(render(shot("2.png")), `**2**\n\n![2](${URL_A})`);
+    assert.equal(render(shot("1_直す前後.png")), `**直す前後**\n\n![直す前後](${URL_A})`);
+  });
+});
+
 describe("説明に入れる", () => {
   const first = renderSection([{ name: "直す前.png", url: URL_A }]);
   const second = renderSection([{ name: "直したあと.png", url: URL_B }]);
@@ -70,10 +113,5 @@ describe("説明に入れる", () => {
 
   it("説明が空でも貼れる", () => {
     assert.equal(putSection("", first), `## スクリーンショット\n\n${first}`);
-  });
-
-  it("並べるための番号は出さず、「_」は空白にする", () => {
-    assert.ok(renderSection([{ name: "1_直す前_暗い画面.png", url: URL_A }]).includes("**直す前 暗い画面**"));
-    assert.ok(renderSection([{ name: "2.png", url: URL_A }]).includes("**2**"));
   });
 });
